@@ -237,18 +237,18 @@
         </a>
 
 
-        <span class="ag-navigation__item" aria-disabled="true" title="Planned for a future release" style="opacity:.6;cursor:default">
-            <i class="fas fa-calendar-days"></i>
-            <span>Planner</span>
-            <span class="ag-navigation__badge">Planned</span>
-        </span>
+        <a href="{{ route('planner.index') }}"
+   class="ag-navigation__item {{ request()->routeIs('planner.*') ? 'is-active' : '' }}">
+    <i class="fas fa-calendar-days"></i>
+    <span>Planner</span>
+</a>
 
 
-        <span class="ag-navigation__item" aria-disabled="true" title="Planned for a future release" style="opacity:.6;cursor:default">
-            <i class="fas fa-chart-line"></i>
-            <span>Reports</span>
-            <span class="ag-navigation__badge">Planned</span>
-        </span>
+        <a href="{{ route('reports.index') }}"
+   class="ag-navigation__item {{ request()->routeIs('reports.*', 'workspace-report.*') ? 'is-active' : '' }}">
+    <i class="fas fa-chart-line"></i>
+    <span>Reports</span>
+</a>
 
 
         <span class="ag-navigation__item" aria-disabled="true" title="Planned for a future release" style="opacity:.6;cursor:default">
