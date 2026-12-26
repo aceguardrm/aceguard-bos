@@ -34,8 +34,10 @@ try {
     Write-Host "BOS: http://127.0.0.1:8081 - keep this window open. Ctrl+C stops BOS."
     Write-Host "Uploads: 10 MiB per file. Email delivery is disabled locally."
     Start-Process "http://127.0.0.1:8081/login"
+    Set-Location -LiteralPath (Join-Path $root "public")
     & $php -d upload_max_filesize=10M -d post_max_size=12M -d display_errors=0 -S 127.0.0.1:8081 -t (Join-Path $root "public") $router
     if ($LASTEXITCODE -ne 0) { throw "BOS server stopped with an error." }
 } finally {
+    Set-Location -LiteralPath $root
     [Environment]::SetEnvironmentVariable("PHP_CLI_SERVER_WORKERS", $previousWorkers, "Process")
 }
