@@ -39,12 +39,14 @@ These navigation items are labelled Planned and do not act as links.
 - Public hosting, monitoring and deployment are deferred.
 
 ## Laptop completion checklist
-- Confirm local PHP upload limits support the advertised 10 MiB files.
-- Verify local document upload/download/deletion and downloaded contents.
-- Provide a repeatable local startup procedure.
-- Back up the current local database, storage/app, original APP_KEY and code together.
-- Verify recovery from a current laptop backup into an isolated environment.
-- Document local invitation/password-reset limitations and daily use.
+- [x] Configure the local web-server process for 10 MiB file uploads.
+- [x] Operator verified upload, download/open and deletion of a 4,340.4 KB PDF.
+- [x] Provide and verify the corrected Start-BOS.cmd launcher.
+- [x] Provide local operation and email limitation guidance.
+- [x] Implement Backup-BOS.cmd with restricted folders, database export, archive/document checks and code history.
+- [ ] Execute the new backup tool on the laptop and confirm successful completion.
+- [ ] Verify recovery from a current laptop backup in an isolated environment.
+- [ ] Retain a protected copy of the current laptop backup off the laptop.
 
 ## Local release evidence
 - Planner and Reports code committed as 45e581b and pushed to GitHub.
@@ -53,6 +55,9 @@ These navigation items are labelled Planned and do not act as links.
 - Operator confirmed Planner and Reports pages load locally.
 - Original APP_KEY retained during recovery; local login and MFA succeeded.
 - Original server availability is not a prerequisite for laptop development.
+- Operator confirmed the corrected launcher opens the local dashboard.
+- Operator confirmed larger-than-2-MiB PDF upload/download/deletion succeeds.
+- The new backup tool is implemented; a successful laptop run and full restore are not yet established.
 
 ## Historical server release evidence
 Documents release: ec3650f.
