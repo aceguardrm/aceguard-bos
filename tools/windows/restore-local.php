@@ -15,6 +15,7 @@ if (!$work || !is_dir($work.'/app') || !is_file($work.'/snapshot.json')) {
 }
 $statePath = $work.'/.restore-state.json';
 $clientFile = $work.'/.restore-client.cnf';
+$adminFile = $work.'/.restore-admin.cnf';
 $adminPassword = getenv('BOS_VERIFY_ADMIN_PASSWORD');
 putenv('BOS_VERIFY_ADMIN_PASSWORD');
 unset($_ENV['BOS_VERIFY_ADMIN_PASSWORD'], $_SERVER['BOS_VERIFY_ADMIN_PASSWORD']);
@@ -30,6 +31,37 @@ function writePrivate(string $path, string $content): void
     }
 }
 
+function runAdminStatement(string $executable, string $configuration, string $sql, string $work): void
+{
+    $process = proc_open([
+        $executable, '--defaults-extra-file='.$configuration,
+        '--batch', '--skip-column-names', '--binary-mode',
+    ], [
+        0 => ['pipe', 'r'],
+        1 => ['file', $work.'/.admin-output.log', 'w'],
+        2 => ['file', $work.'/.admin-error.log', 'w'],
+    ], $pipes, $work, null, ['bypass_shell' => true]);
+    if (!is_resource($process)) {
+        throw new RuntimeException('MariaDB client could not be started.');
+    }
+    fwrite($pipes[0], $sql."\n");
+    fclose($pipes[0]);
+    if (proc_close($process) !== 0) {
+        $log = (string) @file_get_contents($work.'/.admin-error.log');
+        $number = preg_match('/ERROR\s+(\d+)/', $log, $match) ? (int) $match[1] : 0;
+        $reason = match ($number) {
+            1045, 1698 => 'MariaDB rejected the root account/password. Use the password set in the local MariaDB installer, not the BOS or GitHub password.',
+            1044, 1142, 1227 => 'The local database administrator lacks permission to create the recovery database/account.',
+            2002, 2003 => 'Cannot connect to local MariaDB at 127.0.0.1:3306. Check its Windows service.',
+            2054, 2059 => 'The MariaDB client cannot load the required authentication plugin.',
+            default => 'The MariaDB administrator command failed; its private diagnostics remain in the recovery folder.',
+        };
+        // Never print the raw SQL/client error log: it may include credentials.
+        fwrite(STDERR, 'MariaDB diagnostic'.($number ? " [$number]" : '').': '.$reason."\n");
+        throw new RuntimeException('MariaDB administrator command failed.');
+    }
+}
+
 $stage = 'starting';
 try {
     if ($mode === 'import') {
@@ -42,21 +74,27 @@ try {
         }
         // No original application connection is loaded or used in this phase.
         $stage = 'local MariaDB root authentication';
-        $admin = new PDO('mysql:host=127.0.0.1;port=3306;charset=utf8mb4', 'root', $adminPassword, [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        ]);
+        // Use the installed native MariaDB client rather than PHP's PDO root
+        // authentication. It supports the server's installed authentication plugins.
+        writePrivate($adminFile, "[client]\nprotocol=tcp\nhost=127.0.0.1\nport=3306\nuser=root\npassword="
+            .quotedOption((string) $adminPassword)."\n");
         $adminPassword = null;
+        // Read-only authentication probe before creating anything.
+        runAdminStatement($executable, $adminFile, 'SELECT 1;', $work);
+
         $database = 'bosverify'.bin2hex(random_bytes(8));
         $password = bin2hex(random_bytes(24));
-        // Identifiers are generated solely from the fixed prefix and random hex.
-        // Always create new objects; no DROP or live-database SQL is issued.
+        // All identifiers and the new password are generated hex, never user SQL.
         $stage = 'creating isolated database and account';
-        $admin->exec("CREATE DATABASE $database CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
         $state = ['database' => $database, 'username' => $database, 'password' => $password];
         writePrivate($statePath, json_encode($state, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
-        $admin->exec("CREATE USER '$database'@'127.0.0.1' IDENTIFIED BY ".$admin->quote($password));
-        $admin->exec("GRANT ALL PRIVILEGES ON $database.* TO '$database'@'127.0.0.1'");
-        $admin = null;
+        runAdminStatement($executable, $adminFile,
+            "CREATE DATABASE $database CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\n"
+            ."CREATE USER '$database'@'127.0.0.1' IDENTIFIED BY '$password';\n"
+            ."GRANT ALL PRIVILEGES ON $database.* TO '$database'@'127.0.0.1';",
+            $work
+        );
+        unlink($adminFile);
 
         writePrivate($clientFile, "[client]\nprotocol=tcp\nhost=127.0.0.1\nport=3306\nuser="
             .quotedOption($database)."\npassword=".quotedOption($password)."\n");
@@ -202,8 +240,10 @@ try {
     fwrite(STDERR, "Recovery check stopped at: $stage. Your working database was not targeted. Check the restricted recovery folder's import logs if present; do not publish them. Root authentication or database creation permissions may need checking if import did not start.\n");
     $exitCode = 1;
 } finally {
-    if (is_file($clientFile)) {
-        unlink($clientFile);
+    foreach ([$clientFile, $adminFile] as $temporary) {
+        if (is_file($temporary)) {
+            unlink($temporary);
+        }
     }
 }
 exit($exitCode);
