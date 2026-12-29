@@ -44,7 +44,7 @@ These navigation items are labelled Planned and do not act as links.
 - [x] Provide and verify the corrected Start-BOS.cmd launcher.
 - [x] Provide local operation and email limitation guidance.
 - [x] Implement Backup-BOS.cmd with restricted folders, database export, archive/document checks and code history.
-- [ ] Execute the new backup tool on the laptop and confirm successful completion.
+- [x] Execute the new backup tool on the laptop and confirm successful completion.
 - [ ] Verify recovery from a current laptop backup in an isolated environment.
 - [ ] Retain a protected copy of the current laptop backup off the laptop.
 
@@ -57,7 +57,9 @@ These navigation items are labelled Planned and do not act as links.
 - Original server availability is not a prerequisite for laptop development.
 - Operator confirmed the corrected launcher opens the local dashboard.
 - Operator confirmed larger-than-2-MiB PDF upload/download/deletion succeeds.
-- The new backup tool is implemented; a successful laptop run and full restore are not yet established.
+- Backup-BOS.cmd succeeded on 29 December 2026: backup-20261229T000502Z-b5d42278.
+- Database compression, archived configuration, one archived document and Git bundle checks passed.
+- Isolated restore verification is implemented but not yet executed; an off-laptop copy is still pending.
 
 ## Historical server release evidence
 Documents release: ec3650f.
