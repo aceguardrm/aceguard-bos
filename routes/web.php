@@ -232,4 +232,14 @@ Route::middleware(['auth', \App\Http\Middleware\AuthorizeWorkspace::class])
             ->name('workspace-documents.destroy');
     });
 
+
+Route::middleware(['auth', \App\Http\Middleware\AuthorizeWorkspace::class])
+    ->group(function () {
+        Route::get('/planner', [\App\Http\Controllers\WorkOverviewController::class, 'planner'])
+            ->name('planner.index');
+        Route::get('/reports', [\App\Http\Controllers\WorkOverviewController::class, 'reports'])
+            ->name('reports.index');
+        Route::get('/clients/{client}/report', [\App\Http\Controllers\WorkOverviewController::class, 'report'])
+            ->name('workspace-report.show');
+    });
 require __DIR__.'/auth.php';

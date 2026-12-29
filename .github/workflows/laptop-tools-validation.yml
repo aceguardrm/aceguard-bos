@@ -1,0 +1,36 @@
+name: Laptop tools validation
+on:
+  push:
+    branches: [feature/local-completion]
+  pull_request:
+    branches: [release/v0.2.0]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-syntax:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+      - name: Check PHP helpers and Windows PowerShell scripts
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          foreach ($file in Get-ChildItem tools/windows -Filter *.php) {
+              php -l $file.FullName
+              if ($LASTEXITCODE -ne 0) { throw "PHP syntax check failed." }
+          }
+          foreach ($file in Get-ChildItem tools/windows -Filter *.ps1) {
+              $tokens = $null
+              $parseErrors = $null
+              $null = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$parseErrors)
+              if ($parseErrors.Count -gt 0) {
+                  $parseErrors | ForEach-Object { Write-Host $_.Message }
+                  throw "PowerShell syntax check failed: $($file.Name)"
+              }
+              Write-Host "PowerShell syntax valid: $($file.Name)"
+          }
