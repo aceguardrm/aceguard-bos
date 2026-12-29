@@ -41,7 +41,7 @@ $loaded = [regex]::Match($output, '(?m)^Loaded Configuration File:\s*([^\r\n]+)'
 if (!$loaded.Success -or $loaded.Groups[1].Value.Trim() -eq "(none)") {
     throw "Could not identify the active php.ini. No configuration was changed."
 }
-$ini = $loaded.Groups[1].Value.Trim()
+$ini = $loaded.Groups[1].Value.Trim().Trim('"')
 if (!(Test-Path -LiteralPath $ini -PathType Leaf)) {
     throw "The active php.ini could not be found. No configuration was changed."
 }
