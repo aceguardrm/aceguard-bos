@@ -1,7 +1,23 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 Set-Location -LiteralPath $root
-$php = (Get-Command php.exe -ErrorAction Stop).Source
+# Herd may expose only a php.bat shim on PATH. ProcessStartInfo needs the real EXE.
+$command = Get-Command php -ErrorAction SilentlyContinue
+$phpCandidates = @()
+if ($command -and $command.Source -and $command.Source.EndsWith(".exe", [StringComparison]::OrdinalIgnoreCase)) {
+    $phpCandidates += $command.Source
+}
+$exeCommand = Get-Command php.exe -ErrorAction SilentlyContinue
+if ($exeCommand) { $phpCandidates += $exeCommand.Source }
+$phpCandidates += @(
+    (Join-Path $HOME ".config\herd\bin\php85\php.exe"),
+    (Join-Path $HOME ".config\herd\bin\php84\php.exe"),
+    (Join-Path $HOME ".config\herd\bin\php83\php.exe")
+)
+$php = $phpCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+if (!$php) {
+    throw "No PHP executable found in PATH or standard Herd locations. No configuration was changed."
+}
 
 # Capture startup warnings privately so they cannot prevent configuration discovery.
 $info = New-Object System.Diagnostics.ProcessStartInfo
