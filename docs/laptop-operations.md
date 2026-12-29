@@ -33,13 +33,13 @@ Do not overwrite an existing recovery point.
 ## Create a current laptop backup
 Stop BOS with Ctrl+C in its server window, leaving MariaDB running.
 Do not run queue workers or other tools that write the BOS database during backup.
-Double-click Backup-BOS.cmd in the project folder, or run .\\Backup-BOS.cmd
+Double-click Backup-BOS.cmd in the project folder, or run .\Backup-BOS.cmd
 from PowerShell. It requires a clean committed working tree.
 
 The tool reads database credentials from the existing local configuration.
 It does not ask for the database root password or put passwords on the command line.
 It finds mariadb-dump.exe in PATH or the standard MariaDB Program Files folder.
-Completed backups are stored under %USERPROFILE%\\BOS-Local-Backups in unique folders.
+Completed backups are stored under %USERPROFILE%\BOS-Local-Backups in unique folders.
 Each folder is restricted to the current Windows user and SYSTEM before secrets are written.
 This is access control, not encryption.
 
@@ -60,13 +60,43 @@ Restart BOS using Start-BOS.cmd when the backup finishes.
 A full isolated database restore check remains outstanding.
 Do not restore over bos_local for testing. A GitHub push alone does not back up client data.
 
+## Isolated recovery check
+Run Verify-BOS-Backup.cmd from the project folder.
+By default it selects the newest completed backup in BOS-Local-Backups.
+To select a specific recovery point, run:
+.\Verify-BOS-Backup.cmd -BackupPath "C:\Users\mbang\BOS-Local-Backups\backup-20261229T000502Z-b5d42278"
+
+This rechecks the backup manifest, recovers its exact code commit and files into
+a restricted new folder under %USERPROFILE%\BOS-Restore-Checks, and asks for the
+LOCAL MariaDB root password in a masked prompt. Never send this password in chat.
+Root is used only to create a randomly named recovery database and account.
+The SQL dump is imported using that account, restricted to the recovery database.
+The working bos_local database and working project configuration are not imported into or edited.
+
+The recovered application preserves the original APP_KEY, uses the isolated
+database, disables mail, and starts no queue worker. Locked PHP dependencies
+are installed separately with Composer scripts and plugins disabled; downloads
+may require an internet connection. Do not run migrations or key:generate.
+The verifier checks table counts, administrator status, MFA-field decryption,
+document bytes, expected routes and HTTP-kernel rendering of the login page.
+It does not exercise interactive password/MFA sign-in.
+
+Successful output ends with ISOLATED RESTORE CHECK PASSED and RESTORE VERIFIED.
+verification-report.json is saved in the restricted recovery folder.
+The recovery database/account and folder remain for review; no automatic cleanup
+or deletion of an existing database is performed. On failure, retain the folder
+for diagnosis. Never publish its .env, state file, import logs or database contents.
+
 ## Acceptance still required
-Run the new backup tool on the laptop and inspect its completion output.
-Use a current backup for an isolated recovery drill before declaring recovery complete.
+Run the isolated recovery tool and inspect its final output.
+Keep a protected second copy of the backup off the laptop.
 
 ## Verified evidence
 Operator reported 80 tests passed (446 assertions) in isolated SQLite memory.
 Planner and Reports pages loaded locally.
 Operator confirmed upload, download/open and deletion of a 4,340.4 KB PDF.
-Laptop backup execution and full isolated database restore are not yet verified.
+On 29 December 2026 the operator confirmed Backup-BOS.cmd succeeded at commit bdd4414.
+Recovery point: backup-20261229T000502Z-b5d42278. All component checksums passed,
+code bundle verification passed, and the single archived document matched its original.
+The isolated restore tool is implemented but has not yet been executed on the laptop.
 Those checks do not establish current backup recoverability or email delivery.
